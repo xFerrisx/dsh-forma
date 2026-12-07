@@ -173,6 +173,10 @@ node scripts/live-sword.mjs          # prints one line per revision
 node scripts/live-sword.mjs --keep   # keep the temp workspace and preview
 ```
 
+Reload the page after installing or upgrading the plugin so the browser module
+graph includes the panel; if the client half was added to an already-running
+installation, restart DSH once.
+
 ## Safety
 
 - **Containment.** Inputs resolve inside the workspace (plus `allowedInputDirs`);
