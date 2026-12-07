@@ -1,0 +1,28 @@
+# Dependencies (the plugin itself has none, but keep installs out of history)
+node_modules/
+
+# Generated modeling output and per-call scratch directories
+forma-output/
+.forma-tmp-*/
+test/.tmp*/
+
+# Logs and coverage
+*.log
+coverage/
+
+# Build output
+dist/
+build/
+
+# Editor and OS metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key

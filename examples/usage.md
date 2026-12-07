@@ -1,0 +1,68 @@
+# Minimal usage example
+
+Two calls are enough to build, verify, and preview a part. Paths are relative
+to the plugin's output directory (`forma-output` by default).
+
+## 1. Build, export, and render in one call
+
+```
+forma_eval(
+  script: """
+    units("mm")
+    bracket = box(50, 30, 6, z0=0)
+      | cut(cyl(8, 12))
+      | cut(cyl(3, 12), at=[(-18,-9,0), (18,-9,0), (-18,9,0), (18,9,0)])
+      | bevel(vertical, 2, segs=2)
+      | mat("anodized", color=(0.18, 0.56, 0.60), metallic=0.7, roughness=0.35)
+  """,
+  export: "bracket.glb",
+  render: "bracket-quad.png",
+  view: "quad",
+  size: 384,
+)
+```
+
+Result:
+
+```
+Forma eval OK via npx forma-3d@0.4.5 in 94.3 ms (1 part, unit mm)
+- bracket: 344 v, 532 f, 532 tri, watertight, NM 0, genus 5, vol 7099.015, 50 x 30 x 6 mm
+Wrote forma-output/bracket.glb (GLB, 21.2 KB)
+Wrote forma-output/bracket-quad.png (PNG, 12.2 KB)
+```
+
+The PNG arrives as an image block, so the next turn can look at the part
+instead of describing it.
+
+## 2. Verify geometry and convert
+
+```
+forma_inspect(script: """...same script...""", lint: true)
+```
+
+```
+Forma inspect OK via npx forma-3d@0.4.5 in 33.4 ms (1 part, unit mm)
+- bracket: 344 v, 532 f, 532 tri, watertight, NM 0, genus 5, vol 7099.015, 50 x 30 x 6 mm
+Lint: clean
+```
+
+```
+forma_export(script: """...same script...""", path: "bracket.step")
+```
+
+`forma-output/bracket.step` is analytic B-Rep AP214 ready for a CAD tool.
+
+## Operate on an existing mesh (native forma)
+
+```
+forma_mesh(
+  input: "incoming/scan.stl",
+  output: "scan-decimated.glb",
+  decimate: 0.25,
+  pipeline: "| cut(cyl(4, 20), at=[(0, 0, 0)])",
+)
+```
+
+`input` is workspace-relative and may point outside the output directory;
+`output` stays inside it. This path requires a native `forma` binary because
+the WASM runtime cannot import host files.

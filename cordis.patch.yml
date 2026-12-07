@@ -1,0 +1,7 @@
+# Inserts this bundle's plugin row into the dsh profile.
+# Install with the Plugin Manager (Plugins -> Add plugin -> this directory) or
+# with dsh's `plugin_manager` install_bundle action.
+- insert:
+    - id: forma
+      name: dsh-forma
+      config: {}

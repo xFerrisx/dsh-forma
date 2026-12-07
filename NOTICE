@@ -1,0 +1,33 @@
+dsh-forma — DeepSeek Harness integration for Forma
+Copyright (C) 2026 dsh-forma contributors
+SPDX-License-Identifier: GPL-3.0-or-later
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+Third-party notice
+------------------
+Forma (https://github.com/wrong-nebula/forma) is a separate program by
+wrong-nebula, licensed GPL-3.0-or-later. dsh-forma is not a derivative work of
+Forma: it contains no Forma source code or compiled Forma binaries and
+communicates with Forma only through its documented command-line interface and
+its MCP JSON-RPC server, both separate-process boundaries. Forma remains
+governed by its own license and copyright, and users are responsible for
+obtaining Forma and complying with that license. dsh-forma is distributed
+under GPL-3.0-or-later to match the terms of the engine it integrates and to
+keep the combined deployment unambiguously free software.
+
+The plugin's icon (icon.svg) is original artwork created for this plugin and is
+released under the same GPL-3.0-or-later terms.
+
+The Forma name and logo are the property of their respective owners. This
+plugin is an independent integration and is not endorsed by the Forma project.

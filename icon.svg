@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Forma isometric solid">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16324a"/>
+      <stop offset="1" stop-color="#0b1a2a"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8ef0d2"/>
+      <stop offset="1" stop-color="#3fc7a8"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f9f8d"/>
+      <stop offset="1" stop-color="#1d6f66"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#57d9bd"/>
+      <stop offset="1" stop-color="#2b8879"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <path d="M32 11 L52 22 L32 33 L12 22 Z" fill="url(#top)"/>
+  <path d="M12 22 L32 33 L32 55 L12 44 Z" fill="url(#left)"/>
+  <path d="M52 22 L32 33 L32 55 L52 44 Z" fill="url(#right)"/>
+  <path d="M32 11 L52 22 L32 33 L12 22 Z M12 22 L32 33 L32 55 M52 22 L32 33" fill="none" stroke="#07131f" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="32" cy="33" r="3.2" fill="#eafff8" opacity="0.95"/>
+  <path d="M25 27.5 L25 38.5" stroke="#eafff8" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+  <path d="M25 27.5 L31 24" stroke="#eafff8" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+</svg>

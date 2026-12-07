@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Forma 3D modeling",
+    "description": "Model watertight 3D parts with the Forma engine: evaluate Forma-Pipe scripts, run mesh and boolean operations, convert and export glb/obj/stl/3mf/step/blend files, inspect scene geometry, and render PNG previews or SVG blueprints.",
+    "detail": "docs/DETAIL.md"
+  }
+}

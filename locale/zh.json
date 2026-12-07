@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Forma 三维建模",
+    "description": "使用 Forma 引擎构建水密三维零件：执行 Forma-Pipe 脚本、运行网格与布尔操作、转换并导出 glb/obj/stl/3mf/step/blend 文件、检查场景几何，并渲染 PNG 预览或 SVG 工程图。",
+    "detail": "docs/DETAIL.md"
+  }
+}
