@@ -26,9 +26,9 @@ test('the client module registers under the package name and reads the Host feed
   assert.match(text, /ctx\.remote\.workspaceFiles\.readBytes\(/u)
 
   // The Client reproduces the Host's session-key sanitizer and relative paths.
-  assert.equal(liveStatePath('session/with space'), '.forma-live/session_with_space/state.json')
-  assert.equal(liveImagePath('session/with space'), '.forma-live/session_with_space/preview.png')
-  assert.match(text, /\.forma-live\/\$\{liveKey\(sessionId\)\}\/state\.json/u)
-  assert.match(text, /\.forma-live\/\$\{liveKey\(sessionId\)\}\/preview\.png/u)
+  assert.equal(liveStatePath('session/with space'), '.sculta-live/session_with_space/state.json')
+  assert.equal(liveImagePath('session/with space'), '.sculta-live/session_with_space/preview.png')
+  assert.match(text, /\.sculta-live\/\$\{liveKey\(sessionId\)\}\/state\.json/u)
+  assert.match(text, /\.sculta-live\/\$\{liveKey\(sessionId\)\}\/preview\.png/u)
   assert.match(text, /replace\(\/\[\^A-Za-z0-9_-\]\/g, '_'\)/u)
 })

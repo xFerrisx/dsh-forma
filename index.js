@@ -1,26 +1,26 @@
 /**
- * dsh-forma — a DeepSeek Harness Host plugin for the Forma headless 3D modeling engine.
+ * dsh-forma — a DeepSeek Harness Host plugin for the Sculta headless 3D modeling engine.
  *
- * Forma (https://github.com/wrong-nebula/forma, GPL-3.0-or-later) evaluates a
+ * Sculta (https://github.com/wrong-nebula/sculta, GPL-3.0-or-later) evaluates a
  * compact declarative pipe language into watertight polyhedral geometry. This
  * plugin exposes it as six agent tools:
  *
- *   forma_eval     evaluate Forma-Pipe and optionally export/render in one call
- *   forma_inspect  read scene and mesh invariants, optionally with lint
- *   forma_export   convert or export a model to glb/obj/stl/3mf/step/blend
- *   forma_mesh     import a mesh and apply decimate/remesh/transform/boolean ops
- *   forma_render   render a PNG preview or SVG blueprint for visual verification
- *   forma_spec     load the Forma-Pipe language reference
+ *   sculta_eval     evaluate Sculta-Pipe and optionally export/render in one call
+ *   sculta_inspect  read scene and mesh invariants, optionally with lint
+ *   sculta_export   convert or export a model to glb/obj/stl/3mf/step/blend
+ *   sculta_mesh     import a mesh and apply decimate/remesh/transform/boolean ops
+ *   sculta_render   render a PNG preview or SVG blueprint for visual verification
+ *   sculta_spec     load the Sculta-Pipe language reference
  *
- * The engine is invoked either through its CLI (native binary, local forma-3d
+ * The engine is invoked either through its CLI (native binary, local sculta-3d
  * npm install, or npx) or through its MCP server over stdio. All file access is
  * contained to the session workspace and the configured output directory.
  */
 
 import { promises as fsp } from 'node:fs'
 import { normalizeConfig, UNITS, VIEWS, SPEC_TOPICS, DIALECTS } from './lib/config.js'
-import { FormaError } from './lib/errors.js'
-import { FormaService, MESH_FORMATS } from './lib/forma.js'
+import { ScultaError } from './lib/errors.js'
+import { ScultaService, MESH_FORMATS } from './lib/sculta.js'
 import { LivePreviewManager } from './lib/live.js'
 import { extensionOf } from './lib/paths.js'
 import { buildImportScript, meshFormat } from './lib/scripts.js'
@@ -242,7 +242,7 @@ const SPEC_OUTPUT = {
 const SOURCE_PARAMETERS = {
   script: {
     type: 'string',
-    description: 'Forma-Pipe source. Pass this or input, not both.',
+    description: 'Sculta-Pipe source. Pass this or input, not both.',
   },
   input: {
     type: 'string',
@@ -252,7 +252,7 @@ const SOURCE_PARAMETERS = {
 
 const OUTPUT_PATH_PARAMETER = {
   type: 'string',
-  description: 'Destination inside the Forma output directory (forma-output by default), such as "bracket.glb". Parent directories are created.',
+  description: 'Destination inside the Sculta output directory (sculta-output by default), such as "bracket.glb". Parent directories are created.',
 }
 
 // ---------------------------------------------------------------------------
@@ -292,11 +292,11 @@ function requireSource(args) {
   const hasScript = typeof args.script === 'string' && args.script.trim() !== ''
   const hasInput = typeof args.input === 'string' && args.input.trim() !== ''
   if (hasScript && hasInput) {
-    throw new FormaError('pass either "script" or "input", not both', { code: 'INVALID_ARGUMENT' })
+    throw new ScultaError('pass either "script" or "input", not both', { code: 'INVALID_ARGUMENT' })
   }
   if (!hasScript && !hasInput) {
-    throw new FormaError(
-      'pass "script" (Forma-Pipe source) or "input" (a workspace .glb/.obj/.stl model)',
+    throw new ScultaError(
+      'pass "script" (Sculta-Pipe source) or "input" (a workspace .glb/.obj/.stl model)',
       { code: 'INVALID_ARGUMENT' },
     )
   }
@@ -308,10 +308,10 @@ function renderFormat(format, outputPath) {
   const fromPath = extensionOf(outputPath)
   const chosen = format ?? fromPath
   if (chosen !== 'png' && chosen !== 'svg') {
-    throw new FormaError(`preview path must end in .png or .svg; got "${outputPath}"`, { code: 'INVALID_ARGUMENT' })
+    throw new ScultaError(`preview path must end in .png or .svg; got "${outputPath}"`, { code: 'INVALID_ARGUMENT' })
   }
   if (fromPath !== '' && fromPath !== chosen) {
-    throw new FormaError(`path "${outputPath}" does not match format "${chosen}"`, { code: 'INVALID_ARGUMENT' })
+    throw new ScultaError(`path "${outputPath}" does not match format "${chosen}"`, { code: 'INVALID_ARGUMENT' })
   }
   return chosen
 }
@@ -381,16 +381,16 @@ const TOOLS = [
   {
     create({ ctx, config, service, live }) {
       return {
-        name: 'forma_eval',
+        name: 'sculta_eval',
         description:
-          'Evaluate Forma-Pipe source into watertight 3D geometry and optionally export a mesh, render a PNG, or draw an SVG in the same call. ' +
+          'Evaluate Sculta-Pipe source into watertight 3D geometry and optionally export a mesh, render a PNG, or draw an SVG in the same call. ' +
           'Returns per-part invariants (vertices, faces, watertightness, non-manifold edges, genus, volume, bounding box, selector tags) so geometry can be verified without opening a viewer. ' +
-          'Use strict=true (default) for deliverable parts. Outputs are written inside the Forma output directory; paths are relative to it. ' +
-          'Forma numbers default to metres, so start millimetre parts with units("mm") or pass unit="mm".',
+          'Use strict=true (default) for deliverable parts. Outputs are written inside the Sculta output directory; paths are relative to it. ' +
+          'Sculta numbers default to metres, so start millimetre parts with units("mm") or pass unit="mm".',
         parameters: {
           type: 'object',
           properties: {
-            script: { type: 'string', required: true, description: 'Forma-Pipe source, for example "flange = box(40, 20, 4, z0=0) | cut(cyl(5, 12))".' },
+            script: { type: 'string', required: true, description: 'Sculta-Pipe source, for example "flange = box(40, 20, 4, z0=0) | cut(cyl(5, 12))".' },
             unit: UNIT_PARAMETER,
             strict: STRICT_PARAMETER,
             scene: SCENE_PARAMETER,
@@ -399,7 +399,7 @@ const TOOLS = [
             draw: { ...OUTPUT_PATH_PARAMETER, description: 'SVG technical drawing destination inside the output directory.' },
             view: VIEW_PARAMETER,
             size: { type: 'integer', description: 'PNG edge length in pixels (default 512).' },
-            lint: { type: 'boolean', description: 'Append Forma craftsmanship lint and the assembly contact graph.' },
+            lint: { type: 'boolean', description: 'Append Sculta craftsmanship lint and the assembly contact graph.' },
           },
           required: ['script'],
         },
@@ -431,19 +431,19 @@ const TOOLS = [
             })
             await live?.update({
               exec,
-              tool: 'forma_eval',
+              tool: 'sculta_eval',
               source: { script: args.script },
               value: result.value,
               unit: result.value.unit ?? unit,
               outputPath: args.export,
             })
             if (result.imagePath !== undefined) {
-              result.value.image = await attachPreview(ctx, exec, result.imagePath, 'forma-preview.png')
+              result.value.image = await attachPreview(ctx, exec, result.imagePath, 'sculta-preview.png')
               if (result.value.image === undefined) delete result.value.image
             }
             return result.value
           } catch (error) {
-            await live?.fail({ exec, tool: 'forma_eval', error })
+            await live?.fail({ exec, tool: 'sculta_eval', error })
             throw error
           }
         },
@@ -454,9 +454,9 @@ const TOOLS = [
   {
     create({ config, service }) {
       return {
-        name: 'forma_inspect',
+        name: 'sculta_inspect',
         description:
-          'Inspect a Forma-Pipe model or an imported .glb/.obj/.stl mesh without writing files. ' +
+          'Inspect a Sculta-Pipe model or an imported .glb/.obj/.stl mesh without writing files. ' +
           'Returns per-part topology and geometry facts: vertex/face/triangle counts, watertightness, non-manifold and boundary edges, Euler characteristic, genus, volume, surface area, bounding box, size, and selector tags. ' +
           'Set lint=true for deterministic craftsmanship checks and pairwise assembly contacts (INTERSECTING, CONTACT, NEAR_GAP, DISJOINT). ' +
           'Pass exactly one of script or input.',
@@ -467,7 +467,7 @@ const TOOLS = [
             unit: UNIT_PARAMETER,
             strict: STRICT_PARAMETER,
             scene: { ...SCENE_PARAMETER, description: 'Inspect every named part instead of only the last-modified part.' },
-            lint: { type: 'boolean', description: 'Run Forma craftsmanship lint and the assembly contact graph.' },
+            lint: { type: 'boolean', description: 'Run Sculta craftsmanship lint and the assembly contact graph.' },
           },
         },
         output: {
@@ -499,17 +499,17 @@ const TOOLS = [
   {
     create({ config, service, live }) {
       return {
-        name: 'forma_export',
+        name: 'sculta_export',
         description:
           'Export or convert a model to glb, obj, stl, 3mf, step, or blend. ' +
-          'Give a Forma-Pipe script or a workspace .glb/.obj/.stl input (pass exactly one). ' +
-          'The output path is relative to the Forma output directory. Use scene=true for multi-part assemblies; without it only the last-modified part is written. ' +
-          'Native forma is required to import an existing file; the WASM forma-3d runtime rejects load().',
+          'Give a Sculta-Pipe script or a workspace .glb/.obj/.stl input (pass exactly one). ' +
+          'The output path is relative to the Sculta output directory. Use scene=true for multi-part assemblies; without it only the last-modified part is written. ' +
+          'Native sculta is required to import an existing file; the WASM sculta-3d runtime rejects load().',
         parameters: {
           type: 'object',
           properties: {
             ...SOURCE_PARAMETERS,
-            path: { type: 'string', required: true, description: 'Output path inside the Forma output directory, such as "bracket.step". The extension selects the format.' },
+            path: { type: 'string', required: true, description: 'Output path inside the Sculta output directory, such as "bracket.step". The extension selects the format.' },
             format: { type: 'string', enum: [...MESH_FORMATS], description: 'Output format; inferred from path when omitted.' },
             unit: UNIT_PARAMETER,
             strict: STRICT_PARAMETER,
@@ -543,7 +543,7 @@ const TOOLS = [
             })
             await live?.update({
               exec,
-              tool: 'forma_export',
+              tool: 'sculta_export',
               source: source.kind === 'file' ? { prepare: prepared } : { script: args.script },
               value: result.value,
               unit: result.value.unit ?? unit,
@@ -551,7 +551,7 @@ const TOOLS = [
             })
             return result.value
           } catch (error) {
-            await live?.fail({ exec, tool: 'forma_export', error })
+            await live?.fail({ exec, tool: 'sculta_export', error })
             throw error
           }
         },
@@ -562,17 +562,17 @@ const TOOLS = [
   {
     create({ config, service, live }) {
       return {
-        name: 'forma_mesh',
+        name: 'sculta_mesh',
         description:
           'Import a workspace .glb/.obj/.stl mesh, apply mesh and boolean operations, and write the result. ' +
           'Structured operations run in a fixed order: decimate, remesh, scale, rotate, translate, then the raw pipeline. ' +
-          'pipeline accepts Forma-Pipe operations only, each starting with "|", for example "| cut(cyl(3, 20), at=[(0,0,0)])" (boolean subtraction) or "| bevel(vertical, 0.2, segs=2)". ' +
-          'Native forma is required to import an existing file; the WASM forma-3d runtime rejects load().',
+          'pipeline accepts Sculta-Pipe operations only, each starting with "|", for example "| cut(cyl(3, 20), at=[(0,0,0)])" (boolean subtraction) or "| bevel(vertical, 0.2, segs=2)". ' +
+          'Native sculta is required to import an existing file; the WASM sculta-3d runtime rejects load().',
         parameters: {
           type: 'object',
           properties: {
             input: { type: 'string', required: true, description: 'Workspace-relative path to a .glb, .obj, or .stl mesh.' },
-            output: { type: 'string', required: true, description: 'Output path inside the Forma output directory, such as "decimated.glb".' },
+            output: { type: 'string', required: true, description: 'Output path inside the Sculta output directory, such as "decimated.glb".' },
             format: { type: 'string', enum: [...MESH_FORMATS], description: 'Output format; inferred from output when omitted.' },
             unit: UNIT_PARAMETER,
             strict: STRICT_PARAMETER,
@@ -581,7 +581,7 @@ const TOOLS = [
             scale: { ...NUMBER_TRIPLE, description: 'Scale factors [x, y, z].' },
             rotate: { ...NUMBER_TRIPLE, description: 'Rotation in degrees [rx, ry, rz].' },
             translate: { ...NUMBER_TRIPLE, description: 'Translation [x, y, z] in model units.' },
-            pipeline: { type: 'string', description: 'Extra Forma-Pipe operations, one per line, each starting with "|".' },
+            pipeline: { type: 'string', description: 'Extra Sculta-Pipe operations, one per line, each starting with "|".' },
           },
           required: ['input', 'output'],
         },
@@ -594,10 +594,10 @@ const TOOLS = [
         async execute(rawArgs, exec) {
           const args = argumentsOf(rawArgs)
           if (typeof args.input !== 'string' || args.input.trim() === '') {
-            throw new FormaError('input is required: pass a workspace .glb/.obj/.stl path', { code: 'INVALID_ARGUMENT' })
+            throw new ScultaError('input is required: pass a workspace .glb/.obj/.stl path', { code: 'INVALID_ARGUMENT' })
           }
           if (typeof args.output !== 'string' || args.output.trim() === '') {
-            throw new FormaError('output is required: pass a destination inside the Forma output directory', { code: 'INVALID_ARGUMENT' })
+            throw new ScultaError('output is required: pass a destination inside the Sculta output directory', { code: 'INVALID_ARGUMENT' })
           }
           const unit = args.unit ?? config.defaultUnit
           const format = requireMeshFormat(args.format, args.output)
@@ -623,7 +623,7 @@ const TOOLS = [
             })
             await live?.update({
               exec,
-              tool: 'forma_mesh',
+              tool: 'sculta_mesh',
               source: { prepare },
               value: result.value,
               unit: result.value.unit ?? unit,
@@ -631,7 +631,7 @@ const TOOLS = [
             })
             return result.value
           } catch (error) {
-            await live?.fail({ exec, tool: 'forma_mesh', error })
+            await live?.fail({ exec, tool: 'sculta_mesh', error })
             throw error
           }
         },
@@ -642,16 +642,16 @@ const TOOLS = [
   {
     create({ ctx, config, service }) {
       return {
-        name: 'forma_render',
+        name: 'sculta_render',
         description:
-          'Render a Forma-Pipe model or an imported mesh to a PNG studio preview (quad, front, back, right, left, top, or iso view) or an SVG technical blueprint, for visual verification. ' +
-          'The file is written inside the Forma output directory and a PNG is attached to the result when the current model accepts images. ' +
+          'Render a Sculta-Pipe model or an imported mesh to a PNG studio preview (quad, front, back, right, left, top, or iso view) or an SVG technical blueprint, for visual verification. ' +
+          'The file is written inside the Sculta output directory and a PNG is attached to the result when the current model accepts images. ' +
           'Pass exactly one of script or input. PNG renders are zero-GPU and typically a few milliseconds; use size to control the edge length.',
         parameters: {
           type: 'object',
           properties: {
             ...SOURCE_PARAMETERS,
-            path: { type: 'string', required: true, description: 'Preview destination inside the Forma output directory, ending in .png or .svg.' },
+            path: { type: 'string', required: true, description: 'Preview destination inside the Sculta output directory, ending in .png or .svg.' },
             format: { type: 'string', enum: ['png', 'svg'], description: 'Preview format; inferred from path when omitted.' },
             unit: UNIT_PARAMETER,
             strict: STRICT_PARAMETER,
@@ -690,7 +690,7 @@ const TOOLS = [
             size,
           })
           if (format === 'png') {
-            result.value.image = await attachPreview(ctx, exec, result.pngPath, 'forma-preview.png')
+            result.value.image = await attachPreview(ctx, exec, result.pngPath, 'sculta-preview.png')
             if (result.value.image === undefined) delete result.value.image
           }
           return result.value
@@ -702,15 +702,15 @@ const TOOLS = [
   {
     create({ config, service }) {
       return {
-        name: 'forma_spec',
+        name: 'sculta_spec',
         description:
-          'Load the Forma-Pipe language reference: primitives, operations, selectors, transforms, materials, and query functions. ' +
+          'Load the Sculta-Pipe language reference: primitives, operations, selectors, transforms, materials, and query functions. ' +
           'Call it before writing a non-trivial model, or with a topic for advanced capabilities. Returns text only.',
         parameters: {
           type: 'object',
           properties: {
             topic: { type: 'string', enum: [...SPEC_TOPICS], description: 'Advanced topic; omit for the core reference.' },
-            dialect: { type: 'string', enum: [...DIALECTS], description: 'Forma-Pipe (pipe, default) or compact Forma-DSL (compact).' },
+            dialect: { type: 'string', enum: [...DIALECTS], description: 'Sculta-Pipe (pipe, default) or compact Sculta-DSL (compact).' },
             gbnf: { type: 'boolean', description: 'Return the GBNF grammar for constrained decoding instead of prose.' },
           },
         },
@@ -738,9 +738,9 @@ const TOOLS = [
 /** Keep a requested preview size inside the configured range. */
 function clampSize(size, max) {
   if (size === undefined) return undefined
-  if (!Number.isInteger(size)) throw new FormaError('size must be an integer pixel edge length', { code: 'INVALID_ARGUMENT' })
-  if (size < 64) throw new FormaError('size must be at least 64 pixels', { code: 'INVALID_ARGUMENT' })
-  if (size > max) throw new FormaError(`size must be at most ${max} pixels (forma.maxRenderSize)`, { code: 'INVALID_ARGUMENT' })
+  if (!Number.isInteger(size)) throw new ScultaError('size must be an integer pixel edge length', { code: 'INVALID_ARGUMENT' })
+  if (size < 64) throw new ScultaError('size must be at least 64 pixels', { code: 'INVALID_ARGUMENT' })
+  if (size > max) throw new ScultaError(`size must be at most ${max} pixels (sculta.maxRenderSize)`, { code: 'INVALID_ARGUMENT' })
   return size
 }
 
@@ -749,13 +749,13 @@ function clampSize(size, max) {
 // ---------------------------------------------------------------------------
 
 /**
- * Register the Forma tools for the lifetime of the plugin.
+ * Register the Sculta tools for the lifetime of the plugin.
  * @param {object} ctx - Cordis context.
  * @param {unknown} [rawConfig] - plugin configuration from the loader row.
  */
 export function apply(ctx, rawConfig) {
   const config = normalizeConfig(rawConfig)
-  const service = new FormaService(ctx, config)
+  const service = new ScultaService(ctx, config)
   const live = config.livePreview ? new LivePreviewManager({ config, service }) : undefined
 
   const register = () => {

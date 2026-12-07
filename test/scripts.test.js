@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { FormaError, failureHint, formatFailure } from '../lib/errors.js'
+import { ScultaError, failureHint, formatFailure } from '../lib/errors.js'
 import {
   buildImportScript,
   evalArgs,
@@ -16,7 +16,7 @@ import {
   parseObservation,
   pngSize,
   summarizeObservation,
-} from '../lib/forma.js'
+} from '../lib/sculta.js'
 
 test('quote escapes backslashes, quotes, and newlines', () => {
   assert.equal(quote('part.glb'), '"part.glb"')
@@ -82,22 +82,22 @@ test('evalArgs places flags before the script file', () => {
     draw: 'drawing.svg',
     size: 512,
     view: 'iso',
-    file: 'script.forma',
+    file: 'script.sculta',
   })
   assert.deepEqual(args, [
     'eval', '--strict', '--json', '--unit', 'mm', '--scene', '--critique',
     '--out', 'out.glb', '--render', 'preview.png', '--draw', 'drawing.svg',
-    '--size', '512', '--view', 'iso', 'script.forma',
+    '--size', '512', '--view', 'iso', 'script.sculta',
   ])
-  assert.deepEqual(evalArgs({ strict: false, unit: 'm', file: 's.forma' }), [
-    'eval', '--no-strict', '--json', '--unit', 'm', 's.forma',
+  assert.deepEqual(evalArgs({ strict: false, unit: 'm', file: 's.sculta' }), [
+    'eval', '--no-strict', '--json', '--unit', 'm', 's.sculta',
   ])
 })
 
 test('specArgs supports topics, dialects, and GBNF', () => {
   assert.deepEqual(specArgs({ dialect: 'pipe' }), ['spec', '--dialect', 'pipe'])
-  assert.deepEqual(specArgs({ topic: 'deform', dialect: 'compact', gbnf: true }), [
-    'spec', '--dialect', 'compact', '--topic', 'deform', '--gbnf',
+  assert.deepEqual(specArgs({ topic: 'normals', dialect: 'compact', gbnf: true }), [
+    'spec', '--dialect', 'compact', '--topic', 'normals', '--gbnf',
   ])
 })
 
@@ -179,9 +179,9 @@ test('pngSize reads the IHDR dimensions', () => {
   assert.equal(pngSize(Buffer.from('not a png')), undefined)
 })
 
-test('FormaError carries a stable code', () => {
-  const error = new FormaError('boom', { code: 'TIMEOUT', exitCode: 3 })
-  assert.equal(error.name, 'FormaError')
+test('ScultaError carries a stable code', () => {
+  const error = new ScultaError('boom', { code: 'TIMEOUT', exitCode: 3 })
+  assert.equal(error.name, 'ScultaError')
   assert.equal(error.code, 'TIMEOUT')
   assert.equal(error.exitCode, 3)
 })
@@ -190,11 +190,11 @@ test('formatFailure names the exit code and the fix for known failure classes', 
   const importFailure = formatFailure('eval', {
     exitCode: 3,
     stderr: 'ERR: filesystem import disabled in sandboxed mode',
-    runtime: 'npx forma-3d',
+    runtime: 'npx sculta-3d',
   })
-  assert.match(importFailure, /forma eval failed \(exit 3, strict invariant check\)/u)
-  assert.match(importFailure, /sandboxed mode\. The WASM forma runtime/u)
-  assert.match(importFailure, /native forma binary/u)
+  assert.match(importFailure, /sculta eval failed \(exit 3, strict invariant check\)/u)
+  assert.match(importFailure, /sandboxed mode\. The WASM sculta runtime/u)
+  assert.match(importFailure, /native sculta binary/u)
   assert.match(failureHint('non-manifold edge'), /strict=false/u)
   assert.equal(failureHint('something unexpected'), '')
 })

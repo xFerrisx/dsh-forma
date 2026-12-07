@@ -2,6 +2,6 @@
 # Install with the Plugin Manager (Plugins -> Add plugin -> this directory) or
 # with dsh's `plugin_manager` install_bundle action.
 - insert:
-    - id: forma
+    - id: sculta
       name: dsh-forma
       config: {}

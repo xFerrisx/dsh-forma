@@ -1,6 +1,6 @@
 /**
  * Tool-layer verification: activate the plugin with a fake Cordis context,
- * then execute the registered tools against a real forma runtime and check the
+ * then execute the registered tools against a real sculta runtime and check the
  * canonical values and the rendered content blocks.
  */
 
@@ -18,9 +18,9 @@ const pluginRoot = path.resolve(here, '..')
 
 async function findRuntime() {
   const candidates = [
-    process.env.DSH_FORMA_TEST_RUNTIME,
-    path.resolve(pluginRoot, '..', 'forma-runtime', 'node_modules', 'forma-3d', 'bin', 'forma.mjs'),
-    path.resolve(pluginRoot, 'node_modules', 'forma-3d', 'bin', 'forma.mjs'),
+    process.env.DSH_SCULTA_TEST_RUNTIME,
+    path.resolve(pluginRoot, '..', 'sculta-runtime', 'node_modules', 'sculta-3d', 'bin', 'sculta.mjs'),
+    path.resolve(pluginRoot, 'node_modules', 'sculta-3d', 'bin', 'sculta.mjs'),
   ].filter(candidate => typeof candidate === 'string' && candidate !== '')
   for (const candidate of candidates) {
     try {
@@ -33,7 +33,7 @@ async function findRuntime() {
 }
 
 const runtime = await findRuntime()
-const skip = runtime === undefined && 'install forma-3d or set DSH_FORMA_TEST_RUNTIME'
+const skip = runtime === undefined && 'install sculta-3d or set DSH_SCULTA_TEST_RUNTIME'
 
 function fakeContext() {
   const registered = []
@@ -63,7 +63,7 @@ test('all six tools register with schemas and descriptions', { skip }, async (t)
   t.after(() => dispose?.())
   assert.deepEqual(
     registered.map(tool => tool.name).sort(),
-    ['forma_eval', 'forma_export', 'forma_inspect', 'forma_mesh', 'forma_render', 'forma_spec'],
+    ['sculta_eval', 'sculta_export', 'sculta_inspect', 'sculta_mesh', 'sculta_render', 'sculta_spec'],
   )
   for (const tool of registered) {
     assert.equal(typeof tool.description, 'string')
@@ -96,7 +96,7 @@ test('tools return canonical values and render usable content', { skip }, async 
   const exec = { signal: new AbortController().signal }
   const tool = name => registered.find(entry => entry.name === name)
 
-  const evaluated = await tool('forma_eval').execute({
+  const evaluated = await tool('sculta_eval').execute({
     script: 'units("mm")\npart = box(10, 10, 2, z0=0)',
     export: 'cube.glb',
     render: 'cube.png',
@@ -110,37 +110,37 @@ test('tools return canonical values and render usable content', { skip }, async 
   assert.equal(evaluated.parts[0].watertight, true)
   assert.equal(evaluated.files.length, 2)
   assert.equal(evaluated.image, undefined, 'no attachment service is mounted, so no image reference')
-  const evalContent = tool('forma_eval').output.render({}, evaluated)
+  const evalContent = tool('sculta_eval').output.render({}, evaluated)
   assert.equal(evalContent[0].type, 'text')
-  assert.match(evalContent[0].text, /Forma eval OK/u)
+  assert.match(evalContent[0].text, /Sculta eval OK/u)
   assert.match(evalContent[0].text, /Wrote out\/cube\.glb/u)
 
-  const inspected = await tool('forma_inspect').execute({ script: 'part = box(1, 1, 1)' }, exec)
+  const inspected = await tool('sculta_inspect').execute({ script: 'part = box(1, 1, 1)' }, exec)
   assert.equal(inspected.parts[0].genus, 0)
-  const inspectContent = tool('forma_inspect').output.render({}, inspected)
+  const inspectContent = tool('sculta_inspect').output.render({}, inspected)
   assert.match(inspectContent[0].text, /watertight/u)
 
-  const exported = await tool('forma_export').execute({ script: 'part = box(2, 3, 4)', path: 'box.stl' }, exec)
+  const exported = await tool('sculta_export').execute({ script: 'part = box(2, 3, 4)', path: 'box.stl' }, exec)
   assert.equal(exported.format, 'stl')
   assert.ok(exported.bytes > 80)
-  assert.match(tool('forma_export').output.render({}, exported)[0].text, /exported out\/box\.stl/u)
+  assert.match(tool('sculta_export').output.render({}, exported)[0].text, /exported out\/box\.stl/u)
 
-  const rendered = await tool('forma_render').execute({ script: 'part = box(1, 2, 3)', path: 'box.svg', format: 'svg' }, exec)
+  const rendered = await tool('sculta_render').execute({ script: 'part = box(1, 2, 3)', path: 'box.svg', format: 'svg' }, exec)
   assert.equal(rendered.format, 'svg')
   assert.ok(rendered.bytes > 100)
-  assert.match(tool('forma_render').output.render({}, rendered)[0].text, /SVG blueprint/u)
+  assert.match(tool('sculta_render').output.render({}, rendered)[0].text, /SVG blueprint/u)
 
-  const spec = await tool('forma_spec').execute({}, exec)
-  assert.match(spec.text, /Forma-Pipe/u)
-  assert.match(tool('forma_spec').output.render({}, spec)[0].text, /reference/u)
+  const spec = await tool('sculta_spec').execute({}, exec)
+  assert.match(spec.text, /Sculta-Pipe/u)
+  assert.match(tool('sculta_spec').output.render({}, spec)[0].text, /reference/u)
 
   // Source validation is a tool-level error with a clear message.
   await assert.rejects(
-    tool('forma_inspect').execute({ script: 'a = box(1,1,1)', input: 'part.stl' }, exec),
+    tool('sculta_inspect').execute({ script: 'a = box(1,1,1)', input: 'part.stl' }, exec),
     /either "script" or "input", not both/u,
   )
-  await assert.rejects(tool('forma_export').execute({ script: 'a = box(1,1,1)', path: 'x.glb', format: 'obj' }, exec), /does not match format/u)
-  await assert.rejects(tool('forma_render').execute({ script: 'a = box(1,1,1)', path: 'x.svg', format: 'png' }, exec), /does not match format/u)
-  await assert.rejects(tool('forma_render').execute({ script: 'a = box(1,1,1)', path: 'x.png', size: 16 }, exec), /at least 64/u)
-  await assert.rejects(tool('forma_mesh').execute({ input: 'missing.stl', output: 'x.glb' }, exec), /does not exist/u)
+  await assert.rejects(tool('sculta_export').execute({ script: 'a = box(1,1,1)', path: 'x.glb', format: 'obj' }, exec), /does not match format/u)
+  await assert.rejects(tool('sculta_render').execute({ script: 'a = box(1,1,1)', path: 'x.svg', format: 'png' }, exec), /does not match format/u)
+  await assert.rejects(tool('sculta_render').execute({ script: 'a = box(1,1,1)', path: 'x.png', size: 16 }, exec), /at least 64/u)
+  await assert.rejects(tool('sculta_mesh').execute({ input: 'missing.stl', output: 'x.glb' }, exec), /does not exist/u)
 })

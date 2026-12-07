@@ -98,14 +98,14 @@ test('live preview debounces steps and writes image, state, and bounds', async (
 
   await live.update({
     exec: EXEC,
-    tool: 'forma_eval',
+    tool: 'sculta_eval',
     source: { script: 'part = box(6, 2, 40)' },
     value: { parts: PARTS },
     unit: 'mm',
   })
   await live.update({
     exec: EXEC,
-    tool: 'forma_eval',
+    tool: 'sculta_eval',
     source: { script: 'part = box(6, 2, 40) | cut(cyl(1, 3))' },
     value: { parts: PARTS },
     unit: 'mm',
@@ -136,7 +136,7 @@ test('a failed step keeps the last valid image and records rollback', async (t) 
 
   await live.update({
     exec: EXEC,
-    tool: 'forma_eval',
+    tool: 'sculta_eval',
     source: { script: 'part = box(6, 2, 40)' },
     value: { parts: PARTS },
     unit: 'mm',
@@ -147,7 +147,7 @@ test('a failed step keeps the last valid image and records rollback', async (t) 
   })
   const before = await fsp.readFile(path.join(root, liveImagePath('session/live test')))
 
-  await live.fail({ exec: EXEC, tool: 'forma_eval', error: new Error('invariant violation: empty result') })
+  await live.fail({ exec: EXEC, tool: 'sculta_eval', error: new Error('invariant violation: empty result') })
   const failed = await waitFor(async () => {
     const current = await stateAt(root, 'session/live test')
     return current?.status === 'error' ? current : undefined
@@ -167,7 +167,7 @@ test('cleanup removes the session feed and a disabled manager writes nothing', a
   })
   await live.update({
     exec: EXEC,
-    tool: 'forma_eval',
+    tool: 'sculta_eval',
     source: { script: 'part = box(1, 1, 1)' },
     value: { parts: PARTS },
     unit: 'mm',
@@ -183,7 +183,7 @@ test('cleanup removes the session feed and a disabled manager writes nothing', a
   })
   await off.update({
     exec: EXEC,
-    tool: 'forma_eval',
+    tool: 'sculta_eval',
     source: { script: 'part = box(1, 1, 1)' },
     value: { parts: PARTS },
     unit: 'mm',

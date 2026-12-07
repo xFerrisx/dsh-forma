@@ -1,6 +1,6 @@
 /**
  * End-to-end live-preview test: activate the plugin with a fake Context, drive
- * several real forma_eval steps, and verify that the hidden session feed gains
+ * several real sculta_eval steps, and verify that the hidden session feed gains
  * revisions and keeps the last valid image after a rollback.
  */
 
@@ -19,9 +19,9 @@ const pluginRoot = path.resolve(here, '..')
 
 async function findRuntime() {
   const candidates = [
-    process.env.DSH_FORMA_TEST_RUNTIME,
-    path.resolve(pluginRoot, '..', 'forma-runtime', 'node_modules', 'forma-3d', 'bin', 'forma.mjs'),
-    path.resolve(pluginRoot, 'node_modules', 'forma-3d', 'bin', 'forma.mjs'),
+    process.env.DSH_SCULTA_TEST_RUNTIME,
+    path.resolve(pluginRoot, '..', 'sculta-runtime', 'node_modules', 'sculta-3d', 'bin', 'sculta.mjs'),
+    path.resolve(pluginRoot, 'node_modules', 'sculta-3d', 'bin', 'sculta.mjs'),
   ].filter(candidate => typeof candidate === 'string' && candidate !== '')
   for (const candidate of candidates) {
     try {
@@ -34,7 +34,7 @@ async function findRuntime() {
 }
 
 const runtime = await findRuntime()
-const skip = runtime === undefined && 'install forma-3d or set DSH_FORMA_TEST_RUNTIME'
+const skip = runtime === undefined && 'install sculta-3d or set DSH_SCULTA_TEST_RUNTIME'
 
 function fakeContext() {
   const registered = []
@@ -89,7 +89,7 @@ test('a multi-step sword build updates the live feed and survives a rollback', {
   })
   const sessionId = 'live-e2e'
   const exec = { agent: { session: { id: sessionId } }, signal: new AbortController().signal }
-  const evaluate = registered.find(tool => tool.name === 'forma_eval')
+  const evaluate = registered.find(tool => tool.name === 'sculta_eval')
 
   const stateAt = async () => {
     try {
@@ -129,7 +129,7 @@ test('a multi-step sword build updates the live feed and survives a rollback', {
   const beforeFailure = await fsp.readFile(path.join(workspace, liveImagePath(sessionId)))
   await assert.rejects(evaluate.execute({
     script: 'bad = box(1, 1, 1) | cut(box(1, 1, 1))',
-  }, exec), /forma eval failed/u)
+  }, exec), /sculta eval failed/u)
   const failed = await waitFor(async () => {
     const state = await stateAt()
     return state?.status === 'error' ? state : undefined

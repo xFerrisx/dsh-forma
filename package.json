@@ -1,8 +1,8 @@
 {
   "name": "dsh-forma",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Headless 3D modeling with Forma: evaluate Forma-Pipe scripts, run mesh/boolean operations, convert and export models, inspect geometry, render previews, and watch a live session preview.",
+  "description": "Headless 3D modeling with Sculta: evaluate Sculta-Pipe scripts, run mesh/boolean operations, convert and export models, inspect geometry, render previews, and watch a live session preview.",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "main": "index.js",
@@ -37,7 +37,7 @@
   "keywords": [
     "dsh",
     "deepseek-harness",
-    "forma",
+    "sculta",
     "3d",
     "cad",
     "mesh",

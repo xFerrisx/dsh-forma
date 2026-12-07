@@ -3,15 +3,15 @@
  * Live-preview smoke workflow.
  *
  * Activates the real plugin with a throwaway workspace, then builds a simple
- * sword step by step through the actual `forma_eval` tool. After each step the
+ * sword step by step through the actual `sculta_eval` tool. After each step the
  * hidden live-preview feed is read from disk, so this verifies the same state
- * the DSH "Forma live" panel polls.
+ * the DSH "Sculta live" panel polls.
  *
  *   node scripts/live-sword.mjs
  *   node scripts/live-sword.mjs --keep
  *
  * In DSH, open the panel with the "3D live" button in the conversation header
- * (or the Sidebar guide entry "Forma live preview") and run the same stages.
+ * (or the Sidebar guide entry "Sculta live preview") and run the same stages.
  */
 
 import assert from 'node:assert/strict'
@@ -28,9 +28,9 @@ const keep = process.argv.includes('--keep')
 
 async function findRuntime() {
   const candidates = [
-    process.env.DSH_FORMA_TEST_RUNTIME,
-    path.resolve(pluginRoot, '..', 'forma-runtime', 'node_modules', 'forma-3d', 'bin', 'forma.mjs'),
-    path.resolve(pluginRoot, 'node_modules', 'forma-3d', 'bin', 'forma.mjs'),
+    process.env.DSH_SCULTA_TEST_RUNTIME,
+    path.resolve(pluginRoot, '..', 'sculta-runtime', 'node_modules', 'sculta-3d', 'bin', 'sculta.mjs'),
+    path.resolve(pluginRoot, 'node_modules', 'sculta-3d', 'bin', 'sculta.mjs'),
   ].filter(candidate => typeof candidate === 'string' && candidate !== '')
   for (const candidate of candidates) {
     try {
@@ -67,7 +67,7 @@ async function waitFor(check, timeoutMs = 20_000) {
 
 const runtime = await findRuntime()
 if (runtime === undefined) {
-  console.error('No forma-3d runtime found. Install forma-3d or set DSH_FORMA_TEST_RUNTIME.')
+  console.error('No sculta-3d runtime found. Install sculta-3d or set DSH_SCULTA_TEST_RUNTIME.')
   process.exit(2)
 }
 
@@ -88,8 +88,8 @@ const dispose = apply(ctx, normalizeConfig({
 }))
 const sessionId = 'live-sword-demo'
 const exec = { agent: { session: { id: sessionId } }, signal: new AbortController().signal }
-const evaluate = registered.find(tool => tool.name === 'forma_eval')
-assert.ok(evaluate !== undefined, 'forma_eval did not register')
+const evaluate = registered.find(tool => tool.name === 'sculta_eval')
+assert.ok(evaluate !== undefined, 'sculta_eval did not register')
 
 const stages = [
   ['blade', 'units("mm")\nblade = box(30, 6, 600, z0=0) | bevel(vertical, 2, segs=1)'],
@@ -107,7 +107,7 @@ const readState = async () => {
 }
 
 try {
-  console.log(`Forma live workflow in ${workspace}`)
+  console.log(`Sculta live workflow in ${workspace}`)
   for (const [index, [name, script]] of stages.entries()) {
     const revision = index + 1
     await evaluate.execute({ script, unit: 'mm' }, exec)
@@ -125,7 +125,7 @@ try {
   const finalState = await readState()
   console.log(`\nFinal feed: ${finalState.status}, revision ${finalState.revision}, ${finalState.partCount} parts`)
   console.log(`Preview: ${path.join(workspace, liveImagePath(sessionId))}`)
-  console.log('In DSH, open “Forma live” from the conversation header to watch the same feed update.')
+  console.log('In DSH, open “Sculta live” from the conversation header to watch the same feed update.')
   if (!keep) await fsp.rm(workspace, { recursive: true, force: true })
   else console.log('Kept workspace (--keep).')
 } catch (error) {

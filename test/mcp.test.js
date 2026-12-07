@@ -5,7 +5,7 @@ import test from 'node:test'
 import { McpClient } from '../lib/mcp.js'
 
 /**
- * A fake `forma-mcp` child process: requests are parsed from stdin and answered
+ * A fake `sculta-mcp` child process: requests are parsed from stdin and answered
  * through `respond`. Only file-less streams are used, so the test never needs a pipe.
  */
 function fakeChild(respond) {
@@ -39,7 +39,7 @@ function send(child, message) {
 
 function clientFor(child, { timeoutMs = 2_000 } = {}) {
   return new McpClient({
-    launcher: { command: 'fake-forma-mcp', args: [], env: {}, label: 'fake forma-mcp' },
+    launcher: { command: 'fake-sculta-mcp', args: [], env: {}, label: 'fake sculta-mcp' },
     cwd: '.',
     env: {},
     timeoutMs,
@@ -50,7 +50,7 @@ function clientFor(child, { timeoutMs = 2_000 } = {}) {
 function handshake(respond) {
   return (message, child) => {
     if (message.method === 'initialize') {
-      send(child, { jsonrpc: '2.0', id: message.id, result: { protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'forma-mcp', version: '0.4.5' } } })
+      send(child, { jsonrpc: '2.0', id: message.id, result: { protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'sculta-mcp', version: '0.4.6' } } })
       return
     }
     if (message.method === 'notifications/initialized') return
@@ -77,7 +77,7 @@ test('initialize completes and tools/call normalizes text and images', async () 
   const client = clientFor(child)
   try {
     const result = await client.callTool('eval', { code: 'a = box(1, 1, 1)' })
-    assert.equal(client.serverInfo.version, '0.4.5')
+    assert.equal(client.serverInfo.version, '0.4.6')
     assert.equal(result.text, 'OK [1.00ms] parts=1')
     assert.equal(result.images.length, 1)
     assert.equal(result.images[0].mimeType, 'image/png')
@@ -113,7 +113,7 @@ test('an isError tool result becomes an actionable failure', async () => {
   }))
   const client = clientFor(child)
   try {
-    await assert.rejects(client.callTool('eval', { code: 'bad' }), /forma MCP eval failed: ERR: syntax error/u)
+    await assert.rejects(client.callTool('eval', { code: 'bad' }), /sculta MCP eval failed: ERR: syntax error/u)
   } finally {
     client.dispose()
   }
@@ -125,7 +125,7 @@ test('a JSON-RPC error is surfaced with its message', async () => {
   }))
   const client = clientFor(child)
   try {
-    await assert.rejects(client.request('tools/call', {}), /forma MCP error -32602: bad params/u)
+    await assert.rejects(client.request('tools/call', {}), /sculta MCP error -32602: bad params/u)
   } finally {
     client.dispose()
   }

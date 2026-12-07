@@ -2,10 +2,15 @@
 node_modules/
 
 # Generated modeling output and per-call scratch directories
+sculta-output/
+.sculta-live/
+.sculta-tmp-*/
+test/.tmp*/
+
+# Pre-Sculta artifacts kept out of history during migration
 forma-output/
 .forma-live/
 .forma-tmp-*/
-test/.tmp*/
 
 # Logs and coverage
 *.log

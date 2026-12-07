@@ -19,7 +19,7 @@ async function tempdir(t) {
 
 test('binaryPath selects the native launcher', async (t) => {
   const directory = await tempdir(t)
-  const binary = path.join(directory, process.platform === 'win32' ? 'forma.exe' : 'forma')
+  const binary = path.join(directory, process.platform === 'win32' ? 'sculta.exe' : 'sculta')
   await fsp.writeFile(binary, 'stub')
   const launcher = resolveCliLauncher(normalizeConfig({ binaryPath: binary }), directory)
   assert.equal(launcher.kind, 'binary')
@@ -30,7 +30,7 @@ test('binaryPath selects the native launcher', async (t) => {
 
 test('nodeScript selects the node launcher', async (t) => {
   const directory = await tempdir(t)
-  const script = path.join(directory, 'forma.mjs')
+  const script = path.join(directory, 'sculta.mjs')
   await fsp.writeFile(script, 'console.log("stub")')
   const launcher = resolveCliLauncher(normalizeConfig({ runtime: 'node', nodeScript: script }), directory)
   assert.equal(launcher.kind, 'node')
@@ -46,14 +46,14 @@ test('a missing explicit runtime path fails with the path', async (t) => {
   )
   await assert.rejects(
     async () => resolveCliLauncher(normalizeConfig({ runtime: 'node' }), directory),
-    /no forma runtime is available/u,
+    /no sculta runtime is available/u,
   )
 })
 
-test('a binary runtime finds its forma-mcp sibling', async (t) => {
+test('a binary runtime finds its sculta-mcp sibling', async (t) => {
   const directory = await tempdir(t)
-  const binary = path.join(directory, process.platform === 'win32' ? 'forma.exe' : 'forma')
-  const mcp = path.join(directory, process.platform === 'win32' ? 'forma-mcp.exe' : 'forma-mcp')
+  const binary = path.join(directory, process.platform === 'win32' ? 'sculta.exe' : 'sculta')
+  const mcp = path.join(directory, process.platform === 'win32' ? 'sculta-mcp.exe' : 'sculta-mcp')
   await fsp.writeFile(binary, 'stub')
   await fsp.writeFile(mcp, 'stub')
   const config = normalizeConfig({ binaryPath: binary })
@@ -65,13 +65,13 @@ test('a binary runtime finds its forma-mcp sibling', async (t) => {
 
 test('mcpCommand accepts a script or an executable', async (t) => {
   const directory = await tempdir(t)
-  const script = path.join(directory, 'forma-mcp.mjs')
+  const script = path.join(directory, 'sculta-mcp.mjs')
   await fsp.writeFile(script, 'console.log("stub")')
   const fromScript = resolveMcpLauncher(normalizeConfig({ mcpCommand: script }), directory, undefined)
   assert.equal(fromScript.kind, 'node')
   assert.equal(fromScript.args[0], script)
 
-  const binary = path.join(directory, process.platform === 'win32' ? 'forma-mcp.exe' : 'forma-mcp')
+  const binary = path.join(directory, process.platform === 'win32' ? 'sculta-mcp.exe' : 'sculta-mcp')
   await fsp.writeFile(binary, 'stub')
   const fromBinary = resolveMcpLauncher(normalizeConfig({ mcpCommand: binary }), directory, undefined)
   assert.equal(fromBinary.kind, 'binary')
@@ -87,8 +87,9 @@ test('npx is available when npm is installed', async (t) => {
   }
   const launcher = resolveCliLauncher(normalizeConfig({ runtime: 'npx' }), directory)
   assert.equal(launcher.kind, 'npx')
-  assert.ok(launcher.args.includes('forma-3d'))
+  assert.ok(launcher.args.includes('sculta'))
   assert.ok(launcher.args.includes('-p'))
+  assert.ok(launcher.args.includes('sculta-3d@0.4.6'))
 })
 
 test('the child environment scrubs npm task variables and applies config.env', () => {

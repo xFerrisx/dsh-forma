@@ -1,10 +1,10 @@
 /**
- * End-to-end verification against a real forma runtime.
+ * End-to-end verification against a real sculta runtime.
  *
- * The test uses a local `forma-3d` npm install (WASM). It runs when one is
+ * The test uses a local `sculta-3d` npm install (WASM). It runs when one is
  * available and skips with a clear reason otherwise. Set
- * DSH_FORMA_TEST_RUNTIME to an explicit `bin/forma.mjs` path to override the
- * search. A native `forma` binary can be used by pointing the environment
+ * DSH_SCULTA_TEST_RUNTIME to an explicit `bin/sculta.mjs` path to override the
+ * search. A native `sculta` binary can be used by pointing the environment
  * variable at it only if it is a `.mjs` script; native binaries are covered by
  * the manual verification steps in scripts/verify.mjs.
  */
@@ -16,18 +16,18 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { normalizeConfig } from '../lib/config.js'
-import { FormaService, pngSize } from '../lib/forma.js'
+import { ScultaService, pngSize } from '../lib/sculta.js'
 import { buildImportScript } from '../lib/scripts.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const pluginRoot = path.resolve(here, '..')
 
-/** Locate a forma-3d `bin/forma.mjs`, if one is installed near the plugin. */
+/** Locate a sculta-3d `bin/sculta.mjs`, if one is installed near the plugin. */
 async function findRuntime() {
   const candidates = [
-    process.env.DSH_FORMA_TEST_RUNTIME,
-    path.resolve(pluginRoot, '..', 'forma-runtime', 'node_modules', 'forma-3d', 'bin', 'forma.mjs'),
-    path.resolve(pluginRoot, 'node_modules', 'forma-3d', 'bin', 'forma.mjs'),
+    process.env.DSH_SCULTA_TEST_RUNTIME,
+    path.resolve(pluginRoot, '..', 'sculta-runtime', 'node_modules', 'sculta-3d', 'bin', 'sculta.mjs'),
+    path.resolve(pluginRoot, 'node_modules', 'sculta-3d', 'bin', 'sculta.mjs'),
   ].filter(candidate => typeof candidate === 'string' && candidate !== '')
   for (const candidate of candidates) {
     try {
@@ -41,7 +41,7 @@ async function findRuntime() {
 
 const runtime = await findRuntime()
 
-test('the plugin verifies models end to end', { skip: runtime === undefined && 'install forma-3d or set DSH_FORMA_TEST_RUNTIME' }, async (t) => {
+test('the plugin verifies models end to end', { skip: runtime === undefined && 'install sculta-3d or set DSH_SCULTA_TEST_RUNTIME' }, async (t) => {
   const workspace = await fsp.mkdtemp(path.join(os.tmpdir(), 'dsh-forma-e2e-'))
   t.after(() => fsp.rm(workspace, { recursive: true, force: true }))
   const config = normalizeConfig({
@@ -53,7 +53,7 @@ test('the plugin verifies models end to end', { skip: runtime === undefined && '
     renderTimeoutMs: 120_000,
   })
   const ctx = { get: () => undefined }
-  const service = new FormaService(ctx, config)
+  const service = new ScultaService(ctx, config)
   const exec = { signal: new AbortController().signal }
   t.after(() => service.dispose())
 
@@ -93,7 +93,7 @@ test('the plugin verifies models end to end', { skip: runtime === undefined && '
     assert.ok((await fsp.stat(path.join(workspace, file.path))).size > 0)
   }
   // The temporary working directory is removed after the call.
-  const leftovers = (await fsp.readdir(path.join(workspace, 'out'))).filter(name => name.startsWith('.forma-tmp-'))
+  const leftovers = (await fsp.readdir(path.join(workspace, 'out'))).filter(name => name.startsWith('.sculta-tmp-'))
   assert.deepEqual(leftovers, [])
 
   // 2. Inspect invariants and lint.
@@ -149,19 +149,19 @@ test('the plugin verifies models end to end', { skip: runtime === undefined && '
   const stepText = await fsp.readFile(path.join(workspace, 'out', 'flange.step'), 'utf8')
   assert.match(stepText, /ISO-10303-21/u)
 
-  // 5. Forma-Pipe reference loads and is cached.
+  // 5. Sculta-Pipe reference loads and is cached.
   const spec = await service.spec({ exec, topic: '', dialect: 'pipe', gbnf: false })
-  assert.match(spec.value.text, /Forma-Pipe/u)
+  assert.match(spec.value.text, /Sculta-Pipe/u)
   const cached = await service.spec({ exec, topic: '', dialect: 'pipe', gbnf: false })
   assert.equal(cached.value.text, spec.value.text)
 
-  // 6. Containment rejects a traversal before starting forma.
+  // 6. Containment rejects a traversal before starting sculta.
   await assert.rejects(
     service.eval({ exec, script, unit: 'mm', strict: true, scene: false, exportPath: '../escape.glb' }),
     /escapes the output directory/u,
   )
 
-  // 7. A strict invariant failure is reported as a forma failure, not a crash.
+  // 7. A strict invariant failure is reported as a sculta failure, not a crash.
   await assert.rejects(
     service.eval({
       exec,
@@ -170,7 +170,7 @@ test('the plugin verifies models end to end', { skip: runtime === undefined && '
       strict: true,
       scene: false,
     }),
-    (error) => /forma eval failed/u.test(error.message) && /invariant violation|empty result/u.test(error.message),
+    (error) => /sculta eval failed/u.test(error.message) && /invariant violation|empty result/u.test(error.message),
   )
 
   // 8. The WASM runtime cannot import host files; the failure names the fix.
@@ -191,6 +191,6 @@ test('the plugin verifies models end to end', { skip: runtime === undefined && '
       format: 'glb',
       source: 'file',
     }),
-    /filesystem import disabled|native forma/u,
+    /filesystem import disabled|native sculta/u,
   )
 })

@@ -1,8 +1,8 @@
 /**
  * dsh-forma — browser half.
  *
- * Adds a "Forma live" sidebar tab and a compact session-header button that opens
- * it. The panel polls the hidden `.forma-live/<session>/state.json` and
+ * Adds a "Sculta live" sidebar tab and a compact session-header button that opens
+ * it. The panel polls the hidden `.sculta-live/<session>/state.json` and
  * `preview.png` files that the Host writes after each modeling step, through the
  * workspace-files Remote, and shows the last valid preview beside the step
  * status, bounds, part count, and any rollback error.
@@ -14,17 +14,17 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const { useCallback, useEffect, useRef, useState } = React
 
-    const NS = 'forma'
-    const LIVE_KIND = 'forma-live'
-    const LIVE_ID = 'dsh-forma/live'
+    const NS = 'sculta'
+    const LIVE_KIND = 'sculta-live'
+    const LIVE_ID = 'dsh-forma/sculta-live'
     const POLL_MS = 700
 
     const en = {
-      'tab.title': 'Forma live',
-      'guide.title': 'Forma live preview',
+      'tab.title': 'Sculta live',
+      'guide.title': 'Sculta live preview',
       'guide.description': 'Watch the current 3D scene update after each modeling step.',
       'button': '3D live',
-      'open': 'Open the Forma live preview',
+      'open': 'Open the Sculta live preview',
       'status.waiting': 'Waiting for a modeling step',
       'status.pending': 'Rendering preview…',
       'status.live': 'Live',
@@ -32,8 +32,8 @@ window.__ModuleLoader__.load({
       'status.previewError': 'Preview failed',
       'status.paused': 'Paused',
       'status.unavailable': 'Preview unavailable',
-      'waiting.body': 'Run forma_eval or forma_mesh; the current scene appears here and refreshes after each step.',
-      'image.alt': 'Live Forma preview',
+      'waiting.body': 'Run sculta_eval or sculta_mesh; the current scene appears here and refreshes after each step.',
+      'image.alt': 'Live Sculta preview',
       'meta.parts': 'Parts',
       'meta.bounds': 'Bounds',
       'meta.mesh': 'Mesh',
@@ -43,7 +43,7 @@ window.__ModuleLoader__.load({
       'action.resume': 'Resume live updates',
       'action.refresh': 'Refresh now',
       'error.kept': 'Last valid preview is kept.',
-      'error.step': 'The step failed and Forma rolled it back.',
+      'error.step': 'The step failed and Sculta rolled it back.',
       'error.preview': 'The preview refresh failed.',
       'mesh.summary': '{verts} v · {faces} f',
       'paused.note': 'Live refresh is paused. Resume to keep following the model.',
@@ -52,11 +52,11 @@ window.__ModuleLoader__.load({
     }
 
     const zh = {
-      'tab.title': 'Forma 实时预览',
-      'guide.title': 'Forma 实时预览',
+      'tab.title': 'Sculta 实时预览',
+      'guide.title': 'Sculta 实时预览',
       'guide.description': '每一步建模后查看当前三维场景的更新。',
       'button': '3D 实时',
-      'open': '打开 Forma 实时预览',
+      'open': '打开 Sculta 实时预览',
       'status.waiting': '等待建模步骤',
       'status.pending': '正在渲染预览…',
       'status.live': '实时',
@@ -64,8 +64,8 @@ window.__ModuleLoader__.load({
       'status.previewError': '预览失败',
       'status.paused': '已暂停',
       'status.unavailable': '预览不可用',
-      'waiting.body': '运行 forma_eval 或 forma_mesh；当前场景会显示在这里，并在每一步后刷新。',
-      'image.alt': 'Forma 实时预览',
+      'waiting.body': '运行 sculta_eval 或 sculta_mesh；当前场景会显示在这里，并在每一步后刷新。',
+      'image.alt': 'Sculta 实时预览',
       'meta.parts': '部件',
       'meta.bounds': '尺寸',
       'meta.mesh': '网格',
@@ -75,7 +75,7 @@ window.__ModuleLoader__.load({
       'action.resume': '恢复实时刷新',
       'action.refresh': '立即刷新',
       'error.kept': '保留上一次有效预览。',
-      'error.step': '该步骤失败，Forma 已回滚。',
+      'error.step': '该步骤失败，Sculta 已回滚。',
       'error.preview': '预览刷新失败。',
       'mesh.summary': '{verts} 顶点 · {faces} 面',
       'paused.note': '实时刷新已暂停。恢复后会继续跟随模型。',
@@ -90,11 +90,11 @@ window.__ModuleLoader__.load({
     }
 
     function statePath(sessionId) {
-      return `.forma-live/${liveKey(sessionId)}/state.json`
+      return `.sculta-live/${liveKey(sessionId)}/state.json`
     }
 
     function imagePath(sessionId) {
-      return `.forma-live/${liveKey(sessionId)}/preview.png`
+      return `.sculta-live/${liveKey(sessionId)}/preview.png`
     }
 
     function statusColor(status, unavailable) {
@@ -297,7 +297,7 @@ window.__ModuleLoader__.load({
                   : t('status.live')
 
       return h('div', {
-        'data-forma-live': true,
+        'data-sculta-live': true,
         style: {
           display: 'flex',
           flexDirection: 'column',
@@ -445,7 +445,7 @@ window.__ModuleLoader__.load({
 
         ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
           name: 'conversation.session.header.actions',
-          id: 'forma-live',
+          id: 'sculta-live',
           order: 30,
           locale: NS,
           inject: () => ({

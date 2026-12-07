@@ -1,4 +1,4 @@
-dsh-forma — DeepSeek Harness integration for Forma
+dsh-forma — DeepSeek Harness integration for Sculta
 Copyright (C) 2026 dsh-forma contributors
 SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -16,18 +16,23 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 Third-party notice
 ------------------
-Forma (https://github.com/wrong-nebula/forma) is a separate program by
-wrong-nebula, licensed GPL-3.0-or-later. dsh-forma is not a derivative work of
-Forma: it contains no Forma source code or compiled Forma binaries and
-communicates with Forma only through its documented command-line interface and
-its MCP JSON-RPC server, both separate-process boundaries. Forma remains
-governed by its own license and copyright, and users are responsible for
-obtaining Forma and complying with that license. dsh-forma is distributed
-under GPL-3.0-or-later to match the terms of the engine it integrates and to
-keep the combined deployment unambiguously free software.
+Sculta (https://github.com/wrong-nebula/sculta), formerly published as Forma
+(https://github.com/wrong-nebula/forma), is a separate program by wrong-nebula,
+licensed GPL-3.0-or-later. dsh-forma is not a derivative work of Sculta or
+Forma: it contains no Sculta/Forma source code, compiled binaries, or WASM, and
+communicates with the engine only through its documented command-line interface
+and its MCP JSON-RPC stdio server, both separate-process boundaries.
+
+Sculta remains governed by its own license and copyright, and users are
+responsible for obtaining Sculta and complying with that license. dsh-forma is
+distributed under GPL-3.0-or-later to match the terms of the engine it
+integrates and to keep the combined deployment unambiguously free software.
+The previous Forma name is retained here only to document the rename and the
+project's licensing history.
 
 The plugin's icon (icon.svg) is original artwork created for this plugin and is
 released under the same GPL-3.0-or-later terms.
 
-The Forma name and logo are the property of their respective owners. This
-plugin is an independent integration and is not endorsed by the Forma project.
+The Sculta and Forma names and logos are the property of their respective
+owners. This plugin is an independent integration and is not endorsed by the
+Sculta project.

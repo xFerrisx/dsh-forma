@@ -20,17 +20,17 @@ test('isInside accepts the root and descendants and rejects siblings', () => {
 test('outputPath resolves inside the output directory and creates parents', async (t) => {
   const root = await workspace()
   t.after(() => fsp.rm(root, { recursive: true, force: true }))
-  const guard = await createGuard({ workspaceRoot: root, outputDir: 'forma-output' })
+  const guard = await createGuard({ workspaceRoot: root, outputDir: 'sculta-output' })
   const target = await guard.outputPath('parts/bracket.glb', { extensions: ['glb'] })
-  assert.equal(target.relative, 'forma-output/parts/bracket.glb')
-  assert.equal(path.dirname(target.absolute), path.join(root, 'forma-output', 'parts'))
+  assert.equal(target.relative, 'sculta-output/parts/bracket.glb')
+  assert.equal(path.dirname(target.absolute), path.join(root, 'sculta-output', 'parts'))
   assert.equal((await fsp.stat(path.dirname(target.absolute))).isDirectory(), true)
 })
 
 test('outputPath rejects traversal, absolute escapes, and wrong extensions', async (t) => {
   const root = await workspace()
   t.after(() => fsp.rm(root, { recursive: true, force: true }))
-  const guard = await createGuard({ workspaceRoot: root, outputDir: 'forma-output' })
+  const guard = await createGuard({ workspaceRoot: root, outputDir: 'sculta-output' })
   await assert.rejects(guard.outputPath('../escape.glb'), /escapes the output directory/u)
   await assert.rejects(guard.outputPath(path.resolve(root, 'outside.glb')), /escapes the output directory/u)
   await assert.rejects(guard.outputPath('model.exe', { extensions: ['glb'] }), /must end in \.glb/u)

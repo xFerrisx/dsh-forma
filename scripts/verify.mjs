@@ -8,9 +8,9 @@
  *
  *   node scripts/verify.mjs
  *   node scripts/verify.mjs --transport mcp
- *   node scripts/verify.mjs --runtime C:/tools/forma/node_modules/forma-3d/bin/forma.mjs
+ *   node scripts/verify.mjs --runtime C:/tools/sculta/node_modules/sculta-3d/bin/sculta.mjs
  *
- * Exit codes: 0 all checks passed, 1 a check failed, 2 no forma runtime found.
+ * Exit codes: 0 all checks passed, 1 a check failed, 2 no sculta runtime found.
  */
 
 import assert from 'node:assert/strict'
@@ -19,7 +19,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { normalizeConfig } from '../lib/config.js'
-import { FormaService, pngSize } from '../lib/forma.js'
+import { ScultaService, pngSize } from '../lib/sculta.js'
 
 const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
@@ -36,11 +36,11 @@ if (transport !== 'cli' && transport !== 'mcp') {
 }
 
 async function findRuntime() {
-  const explicit = option('runtime', process.env.DSH_FORMA_TEST_RUNTIME)
+  const explicit = option('runtime', process.env.DSH_SCULTA_TEST_RUNTIME)
   const candidates = [
     explicit,
-    path.resolve(pluginRoot, '..', 'forma-runtime', 'node_modules', 'forma-3d', 'bin', 'forma.mjs'),
-    path.resolve(pluginRoot, 'node_modules', 'forma-3d', 'bin', 'forma.mjs'),
+    path.resolve(pluginRoot, '..', 'sculta-runtime', 'node_modules', 'sculta-3d', 'bin', 'sculta.mjs'),
+    path.resolve(pluginRoot, 'node_modules', 'sculta-3d', 'bin', 'sculta.mjs'),
   ].filter(candidate => typeof candidate === 'string' && candidate !== '')
   for (const candidate of candidates) {
     try {
@@ -54,8 +54,8 @@ async function findRuntime() {
 
 const runtime = await findRuntime()
 if (runtime === undefined) {
-  console.error('no forma-3d runtime found. Install it with `npm install forma-3d` in the workspace,')
-  console.error('build a native binary with `cargo build --release`, or pass --runtime <bin/forma.mjs>.')
+  console.error('no sculta-3d runtime found. Install it with `npm install sculta-3d` in the workspace,')
+  console.error('build a native binary with `cargo build --release`, or pass --runtime <bin/sculta.mjs>.')
   process.exit(2)
 }
 
@@ -69,7 +69,7 @@ const config = normalizeConfig({
   timeoutMs: 120_000,
   renderTimeoutMs: 120_000,
 })
-const service = new FormaService({ get: () => undefined }, config)
+const service = new ScultaService({ get: () => undefined }, config)
 const exec = { signal: new AbortController().signal }
 const passed = []
 
@@ -79,7 +79,7 @@ function pass(label, detail) {
 }
 
 try {
-  const script = await fsp.readFile(path.join(pluginRoot, 'examples', 'flange.forma'), 'utf8')
+  const script = await fsp.readFile(path.join(pluginRoot, 'examples', 'flange.sculta'), 'utf8')
 
   const evaluated = await service.eval({
     exec, script, unit: 'mm', strict: true, scene: false,
@@ -113,12 +113,12 @@ try {
   pass('svg blueprint', `${svg.value.bytes} bytes`)
 
   const spec = await service.spec({ exec, topic: '', dialect: 'pipe', gbnf: false })
-  assert.match(spec.value.text, /Forma-Pipe/u)
+  assert.match(spec.value.text, /Sculta-Pipe/u)
   pass('language reference', `${spec.value.bytes} bytes`)
 
   await assert.rejects(
     service.eval({ exec, script: 'bad = box(1, 1, 1) | cut(box(1, 1, 1))', unit: 'm', strict: true, scene: false }),
-    /forma eval failed/u,
+    /sculta (?:MCP )?eval failed/u,
   )
   pass('strict failure is reported clearly')
 
