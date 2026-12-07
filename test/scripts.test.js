@@ -136,7 +136,7 @@ test('summarizeObservation bounds parts and rounds numbers', () => {
     parts: {
       a: {
         verts: 8, faces: 6, tris: 12, watertight: true, non_manifold_edges: 0, boundary_edges: 0,
-        euler: 2, genus: 0, volume: 1.23456789, surface_area: 6, bbox_min: [0, 0, 0], bbox_max: [1, 1, 1],
+        euler: 2, genus: 0, volume: 1.23456789, surface_area: 6, bbox_min: [0, -1e-15, 0], bbox_max: [1, 1, 1],
         size: [1, 1, 1], tags: { top: 1 },
       },
       b: { verts: 1, faces: 1 },
@@ -147,6 +147,7 @@ test('summarizeObservation bounds parts and rounds numbers', () => {
   assert.equal(summary.partsTotal, 2)
   assert.equal(summary.parts.length, 1)
   assert.equal(summary.parts[0].volume, 1.234568)
+  assert.equal(Object.is(summary.parts[0].bboxMin[1], -0), false, 'negative zero cannot cross the lossless JSON boundary')
   assert.deepEqual(summary.parts[0].tags, { top: 1 })
   assert.equal(summary.parts[0].name, 'a')
 })
