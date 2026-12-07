@@ -25,6 +25,21 @@ Six tools backed by one modeling engine:
 - **`forma_spec`** loads the Forma-Pipe language reference, an advanced topic
   reference, or the GBNF grammar.
 
+## Live preview
+
+A **Forma live** sidebar tab (opened from the **3D live** conversation-header
+button or the Sidebar guide) follows the current scene while you model. After
+each successful evaluation, export, or mesh operation the plugin writes a
+hidden `.forma-live/<session>/` feed inside the workspace and the panel refreshes
+from it. The panel shows the rendered scene, step label, status, part count,
+overall bounds, mesh totals, and update time.
+
+Rapid steps coalesce through `livePreviewDebounceMs` and
+`livePreviewMinIntervalMs`, and `livePreview: false` disables the feed. A failed
+step, including a strict-invariant rollback, keeps the last valid image and
+shows the error in place. The hidden feed is removed when the Agent is disposed
+or the plugin unloads.
+
 ## Requirements
 
 The plugin needs a forma runtime. In order of capability:
@@ -57,6 +72,11 @@ Configuration is optional; every key has a default. Common settings:
 | `allowedInputDirs` | empty | Extra import directories inside the workspace. |
 | `env` | empty | Extra child environment, such as `BLENDER_BIN`. |
 | `keepTemp` | `false` | Keep per-call temporary directories for debugging. |
+| `livePreview` | `true` | Write the live-preview feed after each modeling step. |
+| `livePreviewDebounceMs` | `300` | Wait for a burst of steps to settle. |
+| `livePreviewMinIntervalMs` | `1200` | Cap live-preview render frequency. |
+| `livePreviewSize` | `512` | PNG edge length for the live preview. |
+| `livePreviewView` | `iso` | Camera view for the live preview. |
 
 Unknown configuration keys fail activation with the key name.
 
@@ -82,10 +102,11 @@ removed afterwards, including after a timeout or cancellation.
 
 ## Permissions
 
-Filesystem write access is limited to the output directory. Filesystem reads are
-limited to the workspace and configured input directories. Process access is
-used to start forma and terminate it on timeout or cancellation. Network access
-is used only when npx must download the npm package and `allowNetwork` is true.
+Filesystem write access is limited to the output directory and the session's
+hidden `.forma-live/` feed. Filesystem reads are limited to the workspace and
+configured input directories. Process access is used to start forma and
+terminate it on timeout or cancellation. Network access is used only when npx
+must download the npm package and `allowNetwork` is true.
 
 ## License
 

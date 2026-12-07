@@ -121,6 +121,18 @@ test('the plugin verifies models end to end', { skip: runtime === undefined && '
   assert.deepEqual(pngSize(rendered.png), { width: 128, height: 128 })
   assert.ok(rendered.pngPath.endsWith('preview.png'))
 
+  // 3b. Capture a preview without publishing a workspace file (the live feed path).
+  const captured = await service.capturePreview({
+    exec,
+    script,
+    unit: 'mm',
+    view: 'front',
+    size: 160,
+  })
+  assert.deepEqual(pngSize(captured.png), { width: 160, height: 160 })
+  assert.equal(captured.summary.partsTotal, 1)
+  assert.equal(captured.summary.parts[0].watertight, true)
+
   // 4. Export analytic STEP and a multi-part scene GLB.
   const exported = await service.writeModel({
     exec,

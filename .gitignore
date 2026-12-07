@@ -3,6 +3,7 @@ node_modules/
 
 # Generated modeling output and per-call scratch directories
 forma-output/
+.forma-live/
 .forma-tmp-*/
 test/.tmp*/
 

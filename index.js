@@ -21,6 +21,7 @@ import { promises as fsp } from 'node:fs'
 import { normalizeConfig, UNITS, VIEWS, SPEC_TOPICS, DIALECTS } from './lib/config.js'
 import { FormaError } from './lib/errors.js'
 import { FormaService, MESH_FORMATS } from './lib/forma.js'
+import { LivePreviewManager } from './lib/live.js'
 import { extensionOf } from './lib/paths.js'
 import { buildImportScript, meshFormat } from './lib/scripts.js'
 import * as content from './lib/content.js'
@@ -378,7 +379,7 @@ function importPrepare(service, args, operations) {
 /** Tool factories. Each receives the plugin services it needs. */
 const TOOLS = [
   {
-    create({ ctx, config, service }) {
+    create({ ctx, config, service, live }) {
       return {
         name: 'forma_eval',
         description:
@@ -414,24 +415,37 @@ const TOOLS = [
         async execute(rawArgs, exec) {
           const args = argumentsOf(rawArgs)
           const unit = args.unit ?? config.defaultUnit
-          const result = await service.eval({
-            exec,
-            script: args.script,
-            unit,
-            strict: args.strict !== false,
-            scene: args.scene === true,
-            exportPath: args.export,
-            renderPath: args.render,
-            drawPath: args.draw,
-            view: args.view,
-            size: args.render === undefined ? undefined : clampSize(args.size, config.maxRenderSize),
-            lint: args.lint === true,
-          })
-          if (result.imagePath !== undefined) {
-            result.value.image = await attachPreview(ctx, exec, result.imagePath, 'forma-preview.png')
-            if (result.value.image === undefined) delete result.value.image
+          try {
+            const result = await service.eval({
+              exec,
+              script: args.script,
+              unit,
+              strict: args.strict !== false,
+              scene: args.scene === true,
+              exportPath: args.export,
+              renderPath: args.render,
+              drawPath: args.draw,
+              view: args.view,
+              size: args.render === undefined ? undefined : clampSize(args.size, config.maxRenderSize),
+              lint: args.lint === true,
+            })
+            await live?.update({
+              exec,
+              tool: 'forma_eval',
+              source: { script: args.script },
+              value: result.value,
+              unit: result.value.unit ?? unit,
+              outputPath: args.export,
+            })
+            if (result.imagePath !== undefined) {
+              result.value.image = await attachPreview(ctx, exec, result.imagePath, 'forma-preview.png')
+              if (result.value.image === undefined) delete result.value.image
+            }
+            return result.value
+          } catch (error) {
+            await live?.fail({ exec, tool: 'forma_eval', error })
+            throw error
           }
-          return result.value
         },
       }
     },
@@ -483,7 +497,7 @@ const TOOLS = [
   },
 
   {
-    create({ config, service }) {
+    create({ config, service, live }) {
       return {
         name: 'forma_export',
         description:
@@ -515,25 +529,38 @@ const TOOLS = [
           const unit = args.unit ?? config.defaultUnit
           const format = requireMeshFormat(args.format, args.path)
           const prepared = source.kind === 'file' ? importPrepare(service, args, []) : undefined
-          const result = await service.writeModel({
-            exec,
-            ...(source.kind === 'script' ? { script: args.script } : {}),
-            prepare: prepared,
-            unit,
-            strict: args.strict !== false,
-            scene: args.scene === true,
-            outputPath: args.path,
-            format,
-            source: source.kind === 'file' ? 'file' : 'script',
-          })
-          return result.value
+          try {
+            const result = await service.writeModel({
+              exec,
+              ...(source.kind === 'script' ? { script: args.script } : {}),
+              prepare: prepared,
+              unit,
+              strict: args.strict !== false,
+              scene: args.scene === true,
+              outputPath: args.path,
+              format,
+              source: source.kind === 'file' ? 'file' : 'script',
+            })
+            await live?.update({
+              exec,
+              tool: 'forma_export',
+              source: source.kind === 'file' ? { prepare: prepared } : { script: args.script },
+              value: result.value,
+              unit: result.value.unit ?? unit,
+              outputPath: args.path,
+            })
+            return result.value
+          } catch (error) {
+            await live?.fail({ exec, tool: 'forma_export', error })
+            throw error
+          }
         },
       }
     },
   },
 
   {
-    create({ config, service }) {
+    create({ config, service, live }) {
       return {
         name: 'forma_mesh',
         description:
@@ -582,17 +609,31 @@ const TOOLS = [
             translate: args.translate,
             pipeline: args.pipeline,
           })
-          const result = await service.writeModel({
-            exec,
-            prepare: importPrepare(service, args, operations),
-            unit,
-            strict: args.strict !== false,
-            scene: false,
-            outputPath: args.output,
-            format,
-            source: 'file',
-          })
-          return result.value
+          const prepare = importPrepare(service, args, operations)
+          try {
+            const result = await service.writeModel({
+              exec,
+              prepare,
+              unit,
+              strict: args.strict !== false,
+              scene: false,
+              outputPath: args.output,
+              format,
+              source: 'file',
+            })
+            await live?.update({
+              exec,
+              tool: 'forma_mesh',
+              source: { prepare },
+              value: result.value,
+              unit: result.value.unit ?? unit,
+              outputPath: args.output,
+            })
+            return result.value
+          } catch (error) {
+            await live?.fail({ exec, tool: 'forma_mesh', error })
+            throw error
+          }
         },
       }
     },
@@ -715,11 +756,18 @@ function clampSize(size, max) {
 export function apply(ctx, rawConfig) {
   const config = normalizeConfig(rawConfig)
   const service = new FormaService(ctx, config)
+  const live = config.livePreview ? new LivePreviewManager({ config, service }) : undefined
 
   const register = () => {
     const disposers = []
+    const offDisposed = typeof ctx.on === 'function'
+      ? ctx.on('agent/disposed', ({ agent }) => {
+        const sessionId = agent?.session?.id
+        if (sessionId !== undefined) void live?.cleanup(sessionId)
+      })
+      : undefined
     for (const tool of TOOLS) {
-      const definition = tool.create({ ctx, config, service })
+      const definition = tool.create({ ctx, config, service, live })
       // Tool schemas are written with per-property `required: true` for readability;
       // the registry validates raw JSON Schema, which needs `required` arrays.
       definition.parameters = jsonSchema(definition.parameters)
@@ -734,6 +782,8 @@ export function apply(ctx, rawConfig) {
           // a registration already disposed by the loader
         }
       }
+      offDisposed?.()
+      void live?.dispose()
       service.dispose()
     }
   }

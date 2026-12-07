@@ -84,6 +84,11 @@ Set these under the `forma` row in `cordis.patch.yml`:
 | `maxOutputFileBytes` | `268435456` | Largest single file the plugin publishes. |
 | `maxParts` | `64` | Parts summarized per result; the rest are counted and omitted. |
 | `keepTemp` | `false` | Keep per-call temporary directories for debugging. |
+| `livePreview` | `true` | Write the session live-preview feed after each modeling step. |
+| `livePreviewDebounceMs` | `300` | Wait this long after the last step before rendering, coalescing bursts. |
+| `livePreviewMinIntervalMs` | `1200` | Never render live previews more often than this. |
+| `livePreviewSize` | `512` | PNG edge length for the live preview. |
+| `livePreviewView` | `"iso"` | Camera view for the live preview. |
 
 Unknown keys fail activation with the offending name.
 
@@ -119,6 +124,55 @@ The result reports `WT=ok NM=0 g=5`, writes `forma-output/flange.glb` and
 See `examples/usage.md` for a longer session and `examples/flange.forma` for
 the script alone.
 
+## Live preview
+
+The plugin ships a browser half: a **Forma live** sidebar tab and a **3D live**
+button in the conversation header that opens it. After each successful
+`forma_eval`, `forma_export`, or `forma_mesh` step the Host updates a hidden
+feed in the session workspace:
+
+```
+.forma-live/<session>/state.json   # revision, status, tool, parts, bounds, error
+.forma-live/<session>/preview.png  # last valid rendered scene
+```
+
+The panel polls those files through the workspace-files Remote (no custom RPC)
+and shows the preview, step label, status, part count, bounds, mesh totals, and
+update time. Steps coalesce: `livePreviewDebounceMs` waits for a burst to settle
+and `livePreviewMinIntervalMs` caps render frequency, so fast batches do not
+thrash the renderer or disk. Set `livePreview: false` to disable the feed
+entirely; the panel then stays on "waiting".
+
+A failed step, including a strict-invariant rollback, never overwrites
+`preview.png`: the panel keeps the last valid image, switches to the error
+color, and shows the rollback message. The hidden session directory is removed
+when the Agent is disposed or the plugin unloads.
+
+### Try it step by step
+
+1. In DSH, click **3D live** in the conversation header (or open the Sidebar
+   guide and choose **Forma live preview**).
+2. Run these `forma_eval` calls one at a time; the panel should advance
+   revision by revision:
+
+```
+forma_eval(script: 'units("mm")\nblade = box(30, 6, 600, z0=0) | bevel(vertical, 2, segs=1)')
+forma_eval(script: 'units("mm")\nblade = box(30, 6, 600, z0=0) | bevel(vertical, 2, segs=1)\nguard = box(160, 20, 20, z0=600) | bevel(vertical, 2, segs=1)')
+forma_eval(script: 'units("mm")\nblade = box(30, 6, 600, z0=0) | bevel(vertical, 2, segs=1)\nguard = box(160, 20, 20, z0=600) | bevel(vertical, 2, segs=1)\ngrip = cyl(12, 120, segs=24, z0=620)')
+forma_eval(script: 'units("mm")\nblade = box(30, 6, 600, z0=0) | bevel(vertical, 2, segs=1)\nguard = box(160, 20, 20, z0=600) | bevel(vertical, 2, segs=1)\ngrip = cyl(12, 120, segs=24, z0=620)\npommel = sphere(24) | move(0, 0, 758)')
+```
+
+3. Run a failing step such as
+   `forma_eval(script: 'bad = box(1, 1, 1) | cut(box(1, 1, 1))')`; the panel
+   keeps the four-part preview and shows the rollback error.
+
+The same workflow is automated against the real engine by:
+
+```bash
+node scripts/live-sword.mjs          # prints one line per revision
+node scripts/live-sword.mjs --keep   # keep the temp workspace and preview
+```
+
 ## Safety
 
 - **Containment.** Inputs resolve inside the workspace (plus `allowedInputDirs`);
@@ -135,6 +189,9 @@ the script alone.
   capped at `maxParts`.
 - **Publishing.** Outputs move from the temporary directory to the destination
   and are checked for existence, non-emptiness, and size before publishing.
+- **Live feed.** The feed lives only in `.forma-live/<session>/` inside the
+  workspace, is capped by the configured preview size, and is deleted with the
+  Agent. It is a derived cache, never a source of truth.
 
 ### Declared permissions
 
@@ -151,13 +208,15 @@ the script alone.
 node --test --test-isolation=none "test/*.test.js"
 node scripts/verify.mjs                 # CLI transport, real forma
 node scripts/verify.mjs --transport mcp # MCP transport (needs pipe-capable shell)
+node scripts/live-sword.mjs             # step-by-step live feed, real forma
 ```
 
 The suite covers configuration validation, workspace containment (including
-symlink escapes), schema/argv generation, MCP framing and failure handling, and
-a real end-to-end run that builds, exports, renders, inspects, and converts a
-model. The MCP transport starts a fresh server per call, so a tool result never
-depends on scene state left by an earlier call.
+symlink escapes), schema/argv generation, MCP framing and failure handling,
+live-preview debounce/rollback/cleanup, and a real end-to-end run that builds,
+exports, renders, inspects, and converts a model. The MCP transport starts a
+fresh server per call, so a tool result never depends on scene state left by an
+earlier call.
 
 ## Limitations
 
